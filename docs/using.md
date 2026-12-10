@@ -182,6 +182,8 @@ the reading as you type.
 
 Smarter dates is an account setting, off by default and shown only when the
 server offers it. Its disclosure explains what goes to the decision model.
+If the account has not said it is 18 or older, turning it on first asks you
+to confirm "I am 18 or older." Turning it off asks nothing.
 While adding a todo, `ctrl+d` reads words kept as a name as a date instead,
 and `ctrl+t` flips an assumed morning or evening time. Capture without a
 connection keeps using the local date reader.
