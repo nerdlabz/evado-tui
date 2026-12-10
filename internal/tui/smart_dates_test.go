@@ -41,6 +41,66 @@ func TestSmarterDatesAccountSetting(t *testing.T) {
 	h.mustContain("Smarter dates are unavailable")
 }
 
+func TestSmarterDatesAsksForTheAdultDeclaration(t *testing.T) {
+	f := sampleAPI()
+	f.smartAvailable = true
+	declared := false
+	f.adultDeclared = &declared
+	f.adultDeclaration = "I am 18 or older, really."
+	h := newHarness(t, f)
+	h.run(h.model.fetchMe())
+	h.model.tab = tabAccount
+	h.model.acct.selectRow("smart-dates")
+	h.press("enter")
+	if len(f.meBodies) != 0 {
+		t.Fatalf("sent %v before asking", f.meBodies)
+	}
+	h.mustContain("I am 18 or older, really.")
+	h.press("esc")
+	if len(f.meBodies) != 0 || f.smartParsing {
+		t.Fatal("declining turned it on")
+	}
+	h.press("enter")
+	h.press("enter")
+	if got := f.meBodies[len(f.meBodies)-1]; got != `{"smartParsing":true,"confirmAdult":true}` {
+		t.Fatalf("patch = %s", got)
+	}
+	if !h.model.user.SmartParsing || h.model.user.NeedsAdultDeclaration() {
+		t.Fatal("confirmed choice not kept")
+	}
+	h.press("enter")
+	if got := f.meBodies[len(f.meBodies)-1]; got != `{"smartParsing":false}` {
+		t.Fatalf("turning off sent %s", got)
+	}
+	h.press("enter")
+	if got := f.meBodies[len(f.meBodies)-1]; got != `{"smartParsing":true}` {
+		t.Fatalf("asked again after declaring: %s", got)
+	}
+}
+
+func TestSmarterDatesAdultRequiredShowsThePrompt(t *testing.T) {
+	f := sampleAPI()
+	f.smartAvailable = true
+	h := newHarness(t, f)
+	h.run(h.model.fetchMe())
+	declared := false
+	f.adultDeclared = &declared
+	h.model.tab = tabAccount
+	h.model.acct.selectRow("smart-dates")
+	h.press("enter")
+	if got := f.meBodies[len(f.meBodies)-1]; got != `{"smartParsing":true}` {
+		t.Fatalf("patch = %s", got)
+	}
+	h.mustContain("I am 18 or older.")
+	if strings.Contains(h.view(), "adult_required") {
+		t.Fatal("showed the error code instead of the prompt")
+	}
+	h.press("enter")
+	if got := f.meBodies[len(f.meBodies)-1]; got != `{"smartParsing":true,"confirmAdult":true}` || !f.smartParsing {
+		t.Fatalf("patch = %s", got)
+	}
+}
+
 func TestCaptureCanReadAKeptNameAsADate(t *testing.T) {
 	f := sampleAPI()
 	var plainRequests int

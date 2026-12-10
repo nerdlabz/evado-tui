@@ -20,9 +20,21 @@ func (m *Model) onResult(msg tea.Msg) (*Model, tea.Cmd) {
 	case smartParsingMsg:
 		m.done()
 		if msg.err != nil {
+			if api.CodeOf(msg.err) == api.CodeAdultRequired {
+				declared := false
+				m.user.AdultDeclared = &declared
+				return m, m.askAdult()
+			}
 			return m, m.failf(msg.err, "saving smarter dates")
 		}
 		m.user.SmartParsing = msg.user.SmartParsing
+		switch {
+		case msg.user.AdultDeclared != nil:
+			m.user.AdultDeclared = msg.user.AdultDeclared
+		case msg.confirmAdult:
+			declared := true
+			m.user.AdultDeclared = &declared
+		}
 		return m, m.okf("smarter dates saved")
 
 	case meMsg:

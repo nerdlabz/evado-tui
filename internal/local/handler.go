@@ -53,7 +53,7 @@ func (b *Backend) serve(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusOK, result)
 	case path == "/me" && r.Method == http.MethodGet:
 		b.locked(w, func() (int, any) {
-			return http.StatusOK, map[string]any{"user": b.st.User, "lists": b.lists(), "smartParsingAvailable": b.st.User.SmartParsingAvailable}
+			return http.StatusOK, map[string]any{"user": b.st.User, "lists": b.lists(), "smartParsingAvailable": b.st.User.SmartParsingAvailable, "adultDeclaration": b.st.User.AdultDeclaration}
 		})
 	case path == "/me" && r.Method == http.MethodPatch:
 		b.patchMe(w, r, path)
@@ -389,6 +389,7 @@ func (b *Backend) keepProfile(rec *recorder) {
 		return
 	}
 	out.User.SmartParsingAvailable = b.st.User.SmartParsingAvailable
+	out.User.AdultDeclaration = b.st.User.AdultDeclaration
 	b.st.User = *out.User
 	b.nameSelf()
 	_ = b.persist()

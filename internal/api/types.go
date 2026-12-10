@@ -13,6 +13,8 @@ type User struct {
 	SmartParsing bool `json:"smartParsing"`
 	// SmartParsingAvailable is copied from the /me envelope and kept locally.
 	SmartParsingAvailable bool   `json:"smartParsingAvailable,omitempty"`
+	AdultDeclared         *bool  `json:"adultDeclared,omitempty"`
+	AdultDeclaration      string `json:"adultDeclaration,omitempty"`
 	ID                    string `json:"id"`
 	Email                 string `json:"email"`
 	// Username is how people find the account to share a list. It is null
@@ -23,6 +25,22 @@ type User struct {
 	// makes 3/4 March 4 and "dmy" the 3rd of April.
 	DateOrder string    `json:"dateOrder,omitempty"`
 	CreatedAt time.Time `json:"createdAt"`
+}
+
+const (
+	CodeAdultRequired       = "adult_required"
+	DefaultAdultDeclaration = "I am 18 or older."
+)
+
+func (u User) NeedsAdultDeclaration() bool {
+	return u.AdultDeclared != nil && !*u.AdultDeclared
+}
+
+func (u User) AdultSentence() string {
+	if s := strings.TrimSpace(u.AdultDeclaration); s != "" {
+		return s
+	}
+	return DefaultAdultDeclaration
 }
 
 // Handle is a username as people write it, "@sam", or "" when there is
@@ -478,6 +496,7 @@ type InvitationList struct {
 // the field, which is how a username is removed.
 type ProfilePatch struct {
 	SmartParsing *bool           `json:"smartParsing,omitempty"`
+	ConfirmAdult bool            `json:"confirmAdult,omitempty"`
 	TZ           json.RawMessage `json:"tz,omitempty"`
 	Username     json.RawMessage `json:"username,omitempty"`
 }

@@ -176,8 +176,11 @@ func (v *accountView) onKey(m *Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	case "smart-dates":
 		if k == "enter" || k == "space" {
+			if !m.user.SmartParsing && m.user.NeedsAdultDeclaration() {
+				return m, m.askAdult()
+			}
 			m.busy = true
-			return m, tea.Batch(m.setBusy("saving smarter dates"), saveSmartParsing(m.ctx, m.client, !m.user.SmartParsing))
+			return m, tea.Batch(m.setBusy("saving smarter dates"), saveSmartParsing(m.ctx, m.client, !m.user.SmartParsing, false))
 		}
 	case "timezone":
 		if k == "enter" || k == "e" {
@@ -856,4 +859,12 @@ func (v *accountView) clickRow(i int, double bool) tea.Cmd {
 		return v.m.pressKey("enter")
 	}
 	return nil
+}
+
+func (m *Model) askAdult() tea.Cmd {
+	return m.ask("adult", m.user.AdultSentence(), "Smarter dates needs you to confirm this before it turns on.", false,
+		func() tea.Cmd {
+			m.busy = true
+			return tea.Batch(m.setBusy("saving smarter dates"), saveSmartParsing(m.ctx, m.client, true, true))
+		})
 }

@@ -898,13 +898,15 @@ func fetchChannels(ctx context.Context, c *api.Client) tea.Cmd {
 
 // smartParsingMsg carries a confirmed account choice, never an optimistic toggle.
 type smartParsingMsg struct {
-	user api.User
-	err  error
+	user         api.User
+	err          error
+	confirmAdult bool
 }
 
-func saveSmartParsing(ctx context.Context, c *api.Client, enabled bool) tea.Cmd {
+func saveSmartParsing(ctx context.Context, c *api.Client, enabled, confirmAdult bool) tea.Cmd {
+	confirmAdult = enabled && confirmAdult
 	return func() tea.Msg {
-		u, err := c.UpdateProfile(ctx, api.ProfilePatch{SmartParsing: &enabled})
-		return smartParsingMsg{user: u, err: err}
+		u, err := c.UpdateProfile(ctx, api.ProfilePatch{SmartParsing: &enabled, ConfirmAdult: confirmAdult})
+		return smartParsingMsg{user: u, err: err, confirmAdult: confirmAdult}
 	}
 }

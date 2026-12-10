@@ -34,6 +34,8 @@ type patchCall struct {
 // drive every view.
 type fakeAPI struct {
 	smartAvailable, smartParsing bool
+	adultDeclared                *bool
+	adultDeclaration             string
 	creates                      []api.NewTodo
 	parseAnswer                  func(string, *bool) api.ParsePreview
 	// parsePassed is the timePassed each /parse request asked for.
@@ -144,16 +146,21 @@ func (f *fakeAPI) handler(t *testing.T) http.Handler {
 			if id == "" {
 				id = "u1"
 			}
-			return map[string]any{
+			u := map[string]any{
 				"id": id, "email": "demo@example.com", "tz": f.tz, "username": f.username,
 				"createdAt": "2026-01-01T00:00:00Z", "smartParsing": f.smartParsing,
 			}
+			if f.adultDeclared != nil {
+				u["adultDeclared"] = *f.adultDeclared
+			}
+			return u
 		}
 		if r.Method == http.MethodPatch {
 			raw, _ := io.ReadAll(r.Body)
 			f.meBodies = append(f.meBodies, string(raw))
 			var body struct {
 				SmartParsing *bool           `json:"smartParsing"`
+				ConfirmAdult bool            `json:"confirmAdult"`
 				TZ           *string         `json:"tz"`
 				Username     json.RawMessage `json:"username"`
 			}
@@ -162,6 +169,14 @@ func (f *fakeAPI) handler(t *testing.T) http.Handler {
 				if !f.smartAvailable {
 					f.fail(w, http.StatusBadRequest, "smart_parsing_unavailable", "Smarter dates are unavailable")
 					return
+				}
+				if *body.SmartParsing && f.adultDeclared != nil && !*f.adultDeclared {
+					if !body.ConfirmAdult {
+						f.fail(w, http.StatusBadRequest, "adult_required", `Tick "I am 18 or older." to turn on Smarter dates.`)
+						return
+					}
+					declared := true
+					f.adultDeclared = &declared
 				}
 				f.smartParsing = *body.SmartParsing
 			}
@@ -188,7 +203,11 @@ func (f *fakeAPI) handler(t *testing.T) http.Handler {
 			return
 		}
 		f.meReads++
-		write(w, map[string]any{"user": user(), "lists": f.lists, "smartParsingAvailable": f.smartAvailable})
+		me := map[string]any{"user": user(), "lists": f.lists, "smartParsingAvailable": f.smartAvailable}
+		if f.adultDeclaration != "" {
+			me["adultDeclaration"] = f.adultDeclaration
+		}
+		write(w, me)
 	})
 	mux.HandleFunc("/invitations", func(w http.ResponseWriter, r *http.Request) {
 		f.inviteReads++

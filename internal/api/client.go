@@ -922,10 +922,12 @@ func (c *Client) Me(ctx context.Context) (User, []List, error) {
 	var out struct {
 		User                  User   `json:"user"`
 		SmartParsingAvailable bool   `json:"smartParsingAvailable"`
+		AdultDeclaration      string `json:"adultDeclaration"`
 		Lists                 []List `json:"lists"`
 	}
 	_, err := c.do(ctx, http.MethodGet, "/me", nil, &out)
 	out.User.SmartParsingAvailable = out.SmartParsingAvailable
+	out.User.AdultDeclaration = out.AdultDeclaration
 	return out.User, out.Lists, err
 }
 
